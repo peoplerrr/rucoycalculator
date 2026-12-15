@@ -450,3 +450,193 @@
   </script>
 </body>
 </html>
+        <label for="currentXp">Опыт в текущем уровне</label>
+        <input id="currentXp" type="number" min="0" step="1" value="0">
+        <p class="hint">Введите значение из полосы опыта в игре.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="progress-heading">
+        <span>Прогресс до уровня <strong id="nextLevel">101</strong></span>
+        <strong id="progressPercent">0%</strong>
+      </div>
+
+      <div
+        class="progress-track"
+        role="progressbar"
+        aria-label="Прогресс до следующего уровня"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      >
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <div class="progress-caption">
+        <span id="currentXpLabel">0 XP</span>
+        <span id="requiredXpLabel">из 1 000 000 XP</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Статистика охоты</h2>
+
+      <div class="field">
+        <label for="sessionXp">Получено опыта за сессию</label>
+        <input id="sessionXp" type="number" min="0" step="1" value="0">
+      </div>
+
+      <div class="field">
+        <label for="sessionKills">Убийств за сессию</label>
+        <input id="sessionKills" type="number" min="0" step="1" value="0">
+      </div>
+
+      <div class="field">
+        <label for="sessionMinutes">Длительность сессии, минут</label>
+        <input id="sessionMinutes" type="number" min="0" step="1" value="60">
+      </div>
+
+      <p class="hint">Заполните данные за одну охотничью сессию — калькулятор оценит показатели в час.</p>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Результат</h2>
+
+      <div class="results">
+        <div class="result">
+          <span class="result-label">Опыт до уровня</span>
+          <div class="result-value" id="xpRemaining">—</div>
+        </div>
+
+        <div class="result">
+          <span class="result-label">Время до уровня</span>
+          <div class="result-value" id="timeRemaining">—</div>
+        </div>
+
+        <div class="result">
+          <span class="result-label">Опыт в час</span>
+          <div class="result-value" id="xpPerHour">—</div>
+        </div>
+
+        <div class="result">
+          <span class="result-label">Убийств в час</span>
+          <div class="result-value" id="killsPerHour">—</div>
+        </div>
+
+        <div class="result result-wide">
+          <span class="result-label">Средний опыт за убийство</span>
+          <div class="result-value" id="xpPerKill">—</div>
+        </div>
+      </div>
+    </section>
+
+    <button class="reset-button" id="resetButton" type="button">Сбросить данные</button>
+
+    <p class="footnote">
+      Расчёты приблизительные. Фактический опыт и скорость прокачки могут зависеть от монстров и бонусов.
+    </p>
+  </main>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+
+    const fields = {
+      level: document.getElementById("level"),
+      currentXp: document.getElementById("currentXp"),
+      sessionXp: document.getElementById("sessionXp"),
+      sessionKills: document.getElementById("sessionKills"),
+      sessionMinutes: document.getElementById("sessionMinutes")
+    };
+
+    function getNumber(input) {
+      const value = Number(input.value);
+      return Number.isFinite(value) && value > 0 ? value : 0;
+    }
+
+    // Формула опыта, необходимого для перехода с текущего уровня на следующий.
+    function getXpForNextLevel(level) {
+      return 100 * level * level;
+    }
+
+    function formatNumber(value) {
+      return Math.round(value).toLocaleString("ru-RU");
+    }
+
+    function formatTime(hours) {
+      if (!Number.isFinite(hours)) return "—";
+      if (hours <= 0) return "0 ч";
+
+      const totalMinutes = Math.ceil(hours * 60);
+      const days = Math.floor(totalMinutes / 1440);
+      const remainingHours = Math.floor((totalMinutes % 1440) / 60);
+      const minutes = totalMinutes % 60;
+
+      if (days > 0) return `${days} д ${remainingHours} ч`;
+      if (remainingHours > 0) return `${remainingHours} ч ${minutes} мин`;
+            return `${minutes} мин`;
+    }
+
+    function updateCalculator() {
+      const level = Math.max(1, Math.floor(getNumber(fields.level)));
+      const requiredXp = getXpForNextLevel(level);
+      const currentXp = Math.min(getNumber(fields.currentXp), requiredXp);
+      const remainingXp = Math.max(requiredXp - currentXp, 0);
+      const progress = requiredXp > 0 ? (currentXp / requiredXp) * 100 : 0;
+
+      const sessionXp = getNumber(fields.sessionXp);
+      const sessionKills = getNumber(fields.sessionKills);
+      const sessionMinutes = getNumber(fields.sessionMinutes);
+      const sessionHours = sessionMinutes / 60;
+
+      const xpPerHour = sessionHours > 0 ? sessionXp / sessionHours : 0;
+      const killsPerHour = sessionHours > 0 ? sessionKills / sessionHours : 0;
+      const xpPerKill = sessionKills > 0 ? sessionXp / sessionKills : 0;
+      const hoursToLevel = xpPerHour > 0 ? remainingXp / xpPerHour : NaN;
+
+      document.getElementById("nextLevel").textContent = level + 1;
+      document.getElementById("progressPercent").textContent = `${progress.toFixed(1)}%`;
+      document.getElementById("progressFill").style.width = `${progress}%`;
+
+      const progressBar = document.querySelector(".progress-track");
+      progressBar.setAttribute("aria-valuenow", progress.toFixed(1));
+
+      document.getElementById("currentXpLabel").textContent = `${formatNumber(currentXp)} XP`;
+      document.getElementById("requiredXpLabel").textContent = `из ${formatNumber(requiredXp)} XP`;
+
+      document.getElementById("xpRemaining").textContent = `${formatNumber(remainingXp)} XP`;
+      document.getElementById("timeRemaining").textContent = formatTime(hoursToLevel);
+      document.getElementById("xpPerHour").textContent =
+        sessionHours > 0 ? `${formatNumber(xpPerHour)} XP` : "—";
+      document.getElementById("killsPerHour").textContent =
+        sessionHours > 0 ? formatNumber(killsPerHour) : "—";
+      document.getElementById("xpPerKill").textContent =
+        sessionKills > 0 ? `${formatNumber(xpPerKill)} XP` : "—";
+    }
+
+    Object.values(fields).forEach((input) => {
+      input.addEventListener("input", updateCalculator);
+    });
+
+    document.getElementById("resetButton").addEventListener("click", () => {
+      fields.level.value = 1;
+      fields.currentXp.value = 0;
+      fields.sessionXp.value = 0;
+      fields.sessionKills.value = 0;
+      fields.sessionMinutes.value = 60;
+      updateCalculator();
+
+      if (tg?.HapticFeedback) {
+        tg.HapticFeedback.impactOccurred("light");
+      }
+    });
+
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    updateCalculator();
+  </script>
+</body>
+</html>

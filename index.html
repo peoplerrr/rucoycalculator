@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#111318" />
+  <title>Progression</title>
+
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111318;
+      --card: #1b1e25;
+      --card-light: #222630;
+      --text: #f4f6fa;
+      --muted: #858b99;
+      --blue: #56a9ff;
+      --blue-dark: #287bd1;
+      --line: rgba(255, 255, 255, 0.07);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding:
+        max(20px, env(safe-area-inset-top))
+        18px
+        max(24px, env(safe-area-inset-bottom));
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 26px;
+    }
+
+    .eyebrow,
+    .section-title {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.7px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 5px 0 0;
+      font-size: 25px;
+      letter-spacing: -0.7px;
+    }
+
+    .avatar {
+      display: grid;
+      width: 46px;
+      height: 46px;
+      place-items: center;
+      border: 1px solid rgba(86, 169, 255, 0.35);
+      border-radius: 16px;
+      background: linear-gradient(145deg, #293e58, #1b2635);
+      color: #9dccff;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--card);
+      padding: 20px;
+    }
+
+    .progress-card {
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 25px;
+      background:
+        radial-gradient(ellipse at top right, rgba(67, 145, 226, 0.16), transparent 48%),
+        var(--card);
+    }
+
+    .star {
+      position: absolute;
+      top: 18px;
+      right: 20px;
+      color: #7fc0ff;
+      font-size: 21px;
+    }
+
+    .level-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 18px 0 20px;
+    }
+
+    .level-number {
+      display: grid;
+      width: 58px;
+      height: 58px;
+      flex: 0 0 58px;
+      place-items: center;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #4da7ff, #287bd1);
+      color: white;
+      font-size: 24px;
+      font-weight: 800;
+      box-shadow: 0 8px 24px rgba(43, 132, 220, 0.25);
+    }
+
+    .level-name {
+      font-size: 19px;
+      font-weight: 750;
+    }
+
+    .level-caption {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 9px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .progress-label strong {
+      color: var(--blue);
+      font-weight: 700;
+    }
+
+    .progress-track {
+      height: 8px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: #303540;
+    }
+
+    .progress-fill {
+      width: 68%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--blue-dark), #70bdff);
+      transition: width 300ms ease;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 27px 2px 12px;
+    }
+
+    .section-heading .section-title {
+      margin: 0;
+    }
+
+    .section-link {
+      border: 0;
+      padding: 5px 0;
+      background: none;
+      color: var(--blue);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .training-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 10px;
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--card);
+    }
+
+    .training-icon {
+      display: grid;
+      width: 44px;
+      height: 44px;
+      flex: 0 0 44px;
+      place-items: center;
+      border-radius: 14px;
+      background: rgba(86, 169, 255, 0.12);
+      color: #83c2ff;
+      font-size: 20px;
+    }
+
+    .training-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .training-name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .training-meta {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .check-button {
+      width: 34px;
+      height: 34px;
+      border: 1px solid rgba(86, 169, 255, 0.4);
+      border-radius: 11px;
+      background: transparent;
+      color: var(--blue);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .check-button.done {
+      border-color: var(--blue);
+      background: var(--blue);
+      color: #0d1722;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stat-card {
+      padding: 17px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--card);
+    }
+
+    .stat-value {
+      font-size: 23px;
+      font-weight: 800;
+    }
+
+    .stat-label {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-top: 25px;
+      padding: 7px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #191c22;
+    }
+
+    .nav-button {
+      min-height: 44px;
+      border: 0;
+      border-radius: 13px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .nav-button.active {
+      background: #292e38;
+      color: var(--text);
+    }
+
+    @media (max-width: 360px) {
+      body {
+        padding-right: 14px;
+        padding-left: 14px;
+      }
+
+      .card {
+        padding: 17px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">Your profile</div>
+        <h1>Progression</h1>
+      </div>
+      <div class="avatar" id="avatar">U</div>
+    </header>
+
+    <section class="card progress-card">
+      <span class="star" aria-hidden="true">✦</span>
+      <div class="section-title">Current level</div>
+
+      <div class="level-row">
+        <div class="level-number">12</div>
+        <div>
+          <div class="level-name">Rising Star</div>
+          <div class="level-caption">Keep going — you're doing great</div>
+        </div>
+      </div>
+
+      <div class="progress-label">
+        <span>Experience</span>
+        <strong><span id="xp">680</span> / 1000 XP</strong>
+      </div>
+      <div
+        class="progress-track"
+        role="progressbar"
+        aria-label="Прогресс опыта"
+        aria-valuemin="0"
+        aria-valuemax="1000"
+        aria-valuenow="680"
+      >
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </section>
+
+    <div class="section-heading">
+      <h2 class="section-title">Training</h2>
+      <button class="section-link" id="resetButton">Reset</button>
+    </div>
+
+    <section aria-label="Training tasks">
+      <article class="training-card">
+        <div class="training-icon" aria-hidden="true">↗</div>
+        <div class="training-info">
+          <div class="training-name">Daily practice</div>
+          <div class="training-meta">Complete a 20-minute session · +20 XP</div>
+        </div>
+        <button class="check-button" aria-label="Отметить задание выполненным">✓</button>
+      </article>
+
+      <article class="training-card">
+        <div class="training-icon" aria-hidden="true">◎</div>
+        <div class="training-info">
+          <div class="training-name">Weekly challenge</div>
+          <div class="training-meta">Reach your weekly goal · +50 XP</div>
+        </div>
+        <button class="check-button" aria-label="Отметить задание выполненным">✓</button>
+      </article>
+    </section>
+
+    <div class="section-heading">
+      <h2 class="section-title">Experience</h2>
+    </div>
+
+    <section class="stats" aria-label="Experience statistics">
+      <div class="stat-card">
+        <div class="stat-value">08</div>
+        <div class="stat-label">Day streak</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">24</div>
+        <div class="stat-label">Sessions completed</div>
+      </div>
+    </section>
+
+    <nav class="bottom-nav" aria-label="Навигация">
+      <button class="nav-button active">Profile</button>
+      <button class="nav-button">Training</button>
+      <button class="nav-button">Rewards</button>
+    </nav>
+  </main>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+
+    if (tg) {
+      tg.ready();
+      tg.expand();
+
+      const user = tg.initDataUnsafe?.user;
+      if (user) {
+        const initials = [user.first_name, user.last_name]
+          .filter(Boolean)
+          .map(name => name[0])
+          .join("")
+          .toUpperCase();
+
+        document.getElementById("avatar").textContent = initials || "U";
+      }
+    }
+
+    let experience = 680;
+    const xpLabel = document.getElementById("xp");
+    const progressFill = document.getElementById("progressFill");
+    const progressBar = document.querySelector(".progress-track");
+
+    function updateProgress() {
+      const percent = Math.min((experience / 1000) * 100, 100);
+      xpLabel.textContent = experience;
+      progressFill.style.width = percent + "%";
+      progressBar.setAttribute("aria-valuenow", experience);
+    }
+
+    document.querySelectorAll(".check-button").forEach((button) => {
+      button.addEventListener("click", () => {
+        const completed = button.classList.toggle("done");
+
+        if (completed) {
+          experience = Math.min(experience + 20, 1000);
+          if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+        } else {
+          experience = Math.max(experience - 20, 0);
+        }
+
+        updateProgress();
+      });
+    });
+
+    document.getElementById("resetButton").addEventListener("click", () => {
+      document.querySelectorAll(".check-button").forEach(button => {
+        button.classList.remove("done");
+      });
+      experience = 680;
+      updateProgress();
+    });
+
+    document.querySelectorAll(".nav-button").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelector(".nav-button.active")?.classList.remove("active");
+        button.classList.add("active");
+      });
+    });
+  </script>
+</body>
+</html>
